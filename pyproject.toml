@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wwi-posters-ai"
+version = "0.1.0"
+description = "Read, translate, search and discuss WWI posters from the Library of Congress with Gemini"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Nurlan Shabayev" }]
+dependencies = [
+    "google-genai>=1.0",
+    "pydantic>=2.5",
+    "requests>=2.31",
+    "pillow>=10",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+baseline = ["pytesseract>=0.3.10", "transformers>=4.40", "torch>=2.1"]
+embeddings = ["sentence-transformers>=2.6"]
+dev = ["pytest>=8", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
