@@ -22,6 +22,7 @@ def test_ask_removes_citations_to_posters_not_shown(downloaded, fake_llm):
     assert out["retrieved"][0] == "2002712002"
     assert out["dropped_ids"] == ["9999999999"]
     assert "9999999999" not in out["answer"]
+    assert out["answer"].endswith("].")  # no dangling "and" left behind
     assert out["cited_ids"] and set(out["cited_ids"]) <= set(out["retrieved"])
 
 
@@ -53,3 +54,14 @@ def test_custom_personas_reach_the_prompt(downloaded, fake_llm):
         fake_llm, "2002712003", recs["2002712003"], turns=2, first="a German soldier", second="a Belgian citizen"
     )
     assert "a German soldier" in seen[0] and "a Belgian citizen" in seen[0]
+
+
+def test_site_data(downloaded, fake_llm):
+    from posters import site
+
+    extract.run(fake_llm)
+    roleplay.save(roleplay.roleplay(fake_llm, "2002712001", extract.load_records()["2002712001"], turns=2))
+    out = site.build()
+    assert out == {"posters": 4, "roleplays": 1, "qa": 0}
+    posters = json.loads((config.WEB_DATA_DIR / "posters.json").read_text())
+    assert posters[0]["year"] == 1917 and posters[0]["image"].startswith("https://tile.loc.gov")

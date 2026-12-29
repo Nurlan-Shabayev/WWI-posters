@@ -58,20 +58,25 @@ def get(session: requests.Session, url: str, sleep: Callable[[float], None], tri
     raise AssertionError("unreachable")
 
 
-def best_image(urls: list[str]) -> str | None:
-    """The largest JPEG among the listed renditions. Sizes are in the '#h=..&w=..' suffix."""
+def best_image(urls: list[str], max_side: int | None = None) -> str | None:
+    """The largest JPEG among the listed renditions, optionally no taller or wider than max_side.
+    Sizes are in the '#h=..&w=..' suffix."""
     best, best_area = None, -1
     for u in urls or []:
         path, _, frag = u.partition("#")
         if not path.lower().endswith((".jpg", ".jpeg")):
             continue
         size = dict(parse_qsl(frag))
-        area = int(size.get("h", 0)) * int(size.get("w", 0))
-        if area > best_area:
-            best, best_area = path, area
-    if best and best.startswith("//"):
-        best = "https:" + best
-    return best
+        h, w = int(size.get("h", 0)), int(size.get("w", 0))
+        if max_side and max(h, w) > max_side:
+            continue
+        if h * w > best_area:
+            best, best_area = path, h * w
+    return fix_scheme(best)
+
+
+def fix_scheme(url: str | None) -> str | None:
+    return "https:" + url if url and url.startswith("//") else url
 
 
 def as_list(value) -> list:
@@ -104,7 +109,7 @@ def parse_record(result: dict) -> dict | None:
         "title": result.get("title", ""),
         "url": (result.get("url") or result.get("id") or "").replace("http://", "https://"),
         "image_url": image,
-        "thumb_url": next((u.split("#")[0] for u in as_list(result.get("image_url")) if "150px" in u), image),
+        "thumb_url": fix_scheme(best_image(as_list(result.get("image_url")), max_side=700) or image),
         "year": year_from(result.get("date")) or year_from(created),
         "date": result.get("date"),
         "contributors": as_list(result.get("contributor")) or as_list(item.get("contributor_names")),

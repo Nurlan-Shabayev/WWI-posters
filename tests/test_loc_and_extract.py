@@ -21,7 +21,7 @@ def test_metadata_pages_and_skips_collections(root):
     assert all("fo=json" in u for u in session.calls)
     first = records[0]
     assert first["year"] == 1917 and first["contributors"] == ["flagg, james montgomery"]
-    assert first["image_url"].endswith("v.jpg") and first["thumb_url"].endswith("_150px.jpg")
+    assert first["image_url"].endswith("v.jpg") and first["thumb_url"].endswith("r.jpg")
 
 
 def test_limit_stops_early(root):

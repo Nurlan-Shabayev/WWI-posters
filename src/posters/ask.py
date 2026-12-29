@@ -64,7 +64,9 @@ def ask(question: str, index: Index, llm: LLM, k: int = 8) -> dict:
     text = out.answer
     for d in dropped:
         text = text.replace(f"[{d}]", "")
-    text = re.sub(r"\s+([.,;])", r"\1", re.sub(r"\s{2,}", " ", text)).strip()
+    text = re.sub(r"\s{2,}", " ", text)
+    text = re.sub(r"\s*(,\s*)?\b(and|or)\s*([.;])", r"\3", text)  # "see [a] and [b]." with [b] removed
+    text = re.sub(r"\s+([.,;])", r"\1", text).strip()
     return {
         "question": question,
         "answer": text,
