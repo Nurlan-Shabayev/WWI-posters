@@ -62,6 +62,8 @@ python -m posters.site                          # data for the demo page
 cd web && python -m http.server 8000            # http://127.0.0.1:8000
 ```
 
+If loc.gov answers 403 to scripts from your network (it can, while your browser still works), run the download on GitHub instead: **Actions > Download posters > Run workflow**. When it finishes, download `posters-data` from the run page and unzip it into `data/raw/`. Then continue from `posters.extract`.
+
 One conversation on a poster you pick, with your own characters:
 
 ```bash

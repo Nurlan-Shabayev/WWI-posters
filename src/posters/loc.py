@@ -33,6 +33,17 @@ class RateLimited(RuntimeError):
     pass
 
 
+class Blocked(RuntimeError):
+    pass
+
+
+BLOCKED_HELP = (
+    "loc.gov answered 403 (refused). It sometimes refuses scripts from some networks while browsers still work. "
+    "Waiting does not help. Run the download on GitHub instead: Actions > Download posters > Run workflow "
+    "(see the README), or save the search pages from your browser and use --from-json."
+)
+
+
 def with_params(url: str, **params) -> str:
     parts = urlparse(url)
     query = dict(parse_qsl(parts.query))
@@ -45,6 +56,8 @@ def get(session: requests.Session, url: str, sleep: Callable[[float], None], tri
     wait = 60.0
     for attempt in range(tries):
         r = session.get(url, timeout=60, headers={"User-Agent": USER_AGENT})
+        if r.status_code == 403:
+            raise Blocked(BLOCKED_HELP)
         captcha = "json" in url and r.headers.get("content-type", "").startswith("text/html")
         if r.status_code in (429, 503) or captcha:
             if attempt == tries - 1:
@@ -154,6 +167,23 @@ def fetch_metadata(
     return records
 
 
+def records_from_json(paths: list[str]) -> list[dict]:
+    """Search pages saved from a browser (add &fo=json&c=100&sp=1, 2, ... to the address and save each page)."""
+    records, seen = [], set()
+    for path in paths:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        for res in data.get("results", []):
+            fmt = " ".join(as_list(res.get("original_format"))).lower()
+            if "collection" in fmt or "web page" in fmt:
+                continue
+            rec = parse_record(res)
+            if rec and rec["id"] not in seen:
+                seen.add(rec["id"])
+                records.append(rec)
+    return records
+
+
 def download_images(
     records: list[dict],
     max_side: int = 1600,
@@ -199,18 +229,29 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--limit", type=int, default=200, help="number of posters (0 for all)")
     p.add_argument("--probe", action="store_true", help="show the first results and stop")
     p.add_argument("--no-images", action="store_true", help="metadata only")
+    p.add_argument("--from-json", nargs="+", metavar="FILE", help="use search pages saved from a browser")
     a = p.parse_args(argv)
-    if a.probe:
-        probe(a.url)
-        return
-    old = {r["id"]: r for r in read_jsonl(config.METADATA_FILE)}
-    records = fetch_metadata(a.url, a.limit or None)
+    try:
+        if a.probe:
+            probe(a.url)
+            return
+        old = {r["id"]: r for r in read_jsonl(config.METADATA_FILE)}
+        records = records_from_json(a.from_json) if a.from_json else fetch_metadata(a.url, a.limit or None)
+        if a.limit:
+            records = records[: a.limit]
+    except Blocked as err:
+        raise SystemExit(str(err)) from None
+    if not records:
+        raise SystemExit("No posters found. Run with --probe to see what the search returns.")
     for r in records:
         old[r["id"]] = r
     n = write_jsonl(config.METADATA_FILE, list(old.values()))
     print(f"saved {n} records to {config.METADATA_FILE}")
     if not a.no_images:
-        new = download_images(records)
+        try:
+            new = download_images(records)
+        except Blocked as err:
+            raise SystemExit(str(err)) from None
         print(f"downloaded {new} new images to {config.IMAGE_DIR}")
 
 

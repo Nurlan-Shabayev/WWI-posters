@@ -9,7 +9,7 @@ from pathlib import Path
 # Override with --url or LOC_SEARCH_URL if the Library changes its addresses.
 LOC_SEARCH_URL = os.environ.get(
     "LOC_SEARCH_URL",
-    "https://www.loc.gov/photos/?fa=partof:world+war+i+posters",
+    "https://www.loc.gov/collections/world-war-i-posters/",
 )
 
 # Gemini model names change often. See https://ai.google.dev/gemini-api/docs/models

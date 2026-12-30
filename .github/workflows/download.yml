@@ -1,0 +1,36 @@
+name: Download posters
+
+# Runs the Library of Congress download on GitHub's servers, for when loc.gov
+# refuses scripts from your own network. Start it from the Actions tab
+# (Download posters > Run workflow), then download the "posters-data" file
+# at the bottom of the run page and unzip it into data/raw/.
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of posters (0 for all)"
+        default: "200"
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e .
+      - name: Check the search
+        run: python -m posters.loc --probe
+      - name: Download
+        run: python -m posters.loc --limit ${{ inputs.limit }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: posters-data
+          path: |
+            data/raw/metadata.jsonl
+            data/raw/images/
+          retention-days: 7
