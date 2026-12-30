@@ -21,7 +21,7 @@ import random
 
 from posters import config
 from posters.extract import load_records
-from posters.llm import LLM, add_provider_args, default_llm
+from posters.llm import LLM, add_provider_args, llm_from_args
 from posters.schema import FactCheck, Persona, Personas
 
 RULES = (
@@ -146,14 +146,18 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--first", help='describe the first person, e.g. "a German soldier"')
     p.add_argument("--second", help='describe the second person, e.g. "a Belgian citizen"')
     p.add_argument("--turns", type=int, default=6)
+    p.add_argument("--redo", action="store_true", help="redo conversations that are already saved")
     add_provider_args(p)
     a = p.parse_args(argv)
     recs = load_records()
-    llm = default_llm(a.provider, a.model)
+    llm = llm_from_args(a)
     if a.sample:
         ids = sorted(recs)
         random.Random(config.RANDOM_STATE).shuffle(ids)
         for pid in ids[: a.sample]:
+            if (config.ROLEPLAY_DIR / f"{pid}.json").exists() and not a.redo:
+                print(f"  already done {pid}")
+                continue
             save(roleplay(llm, pid, recs[pid], a.turns, a.first, a.second))
             print(f"  done {pid}")
         print(json.dumps(summarise(), indent=1))

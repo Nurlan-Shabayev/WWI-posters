@@ -80,3 +80,12 @@ def test_default_llm_picks_provider():
     assert isinstance(default_llm("ollama"), OllamaLLM)
     with pytest.raises(LLMError):
         default_llm("nope")
+
+
+def test_pacing_from_command_line():
+    from argparse import Namespace
+
+    from posters.llm import llm_from_args
+
+    assert llm_from_args(Namespace(provider="ollama", model=None, rpm=None)).min_interval == 0
+    assert llm_from_args(Namespace(provider="ollama", model=None, rpm=12)).min_interval == 5

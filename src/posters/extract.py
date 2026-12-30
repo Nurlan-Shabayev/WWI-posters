@@ -17,7 +17,7 @@ from PIL import Image
 
 from posters import config
 from posters.io import append_jsonl, read_jsonl, write_jsonl
-from posters.llm import LLM, LLMError, QuotaExhausted, add_provider_args, default_llm
+from posters.llm import LLM, LLMError, QuotaExhausted, add_provider_args, default_llm, llm_from_args
 from posters.schema import POSTER_TYPE_HELP, PosterRecord
 
 SYSTEM = (
@@ -101,12 +101,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--id", action="append", dest="ids", help="only this poster id (repeatable)")
     add_provider_args(p)
-    p.add_argument(
-        "--rpm", type=float, default=None, help="max requests per minute (default 10 for gemini, no limit locally)"
-    )
     a = p.parse_args(argv)
-    rpm = a.rpm if a.rpm is not None else (10 if a.provider == "gemini" else 0)
-    llm = default_llm(a.provider, a.model, min_interval=60 / rpm if rpm else 0)
+    llm = llm_from_args(a)
     out = run(llm, a.limit, a.ids)
     if "stopped" not in out:
         print(f"done: {out['done']} posters read, {out['failed']} failed (run again to retry them)")

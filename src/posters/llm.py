@@ -155,7 +155,10 @@ class GeminiLLM(LLM):
         key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not key:
             raise LLMError("Set GEMINI_API_KEY (make one at https://aistudio.google.com/apikey).")
-        self.client = genai.Client(api_key=key)
+        from google.genai import types
+
+        # 2-minute limit per request, so a hanging call fails and gets retried instead of waiting forever
+        self.client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=120_000))
         self.model = model
 
     def _call(self, prompt, image, schema, system):
@@ -194,7 +197,9 @@ class GeminiLLM(LLM):
     def _retryable(self, err):
         from google.genai import errors
 
-        return isinstance(err, errors.APIError) and getattr(err, "code", None) in RETRY_CODES
+        if isinstance(err, errors.APIError):
+            return getattr(err, "code", None) in RETRY_CODES
+        return "timeout" in type(err).__name__.lower() or "timeout" in str(err).lower()
 
 
 def inline_refs(schema: dict) -> dict:
@@ -300,3 +305,12 @@ def add_provider_args(p) -> None:
         help="gemini (API key, daily limits on the free tier) or ollama (local, free)",
     )
     p.add_argument("--model", default=None, help=f"default {config.MODEL} for gemini, {config.OLLAMA_MODEL} for ollama")
+    p.add_argument(
+        "--rpm", type=float, default=None, help="max requests per minute (default 10 for gemini, no limit for ollama)"
+    )
+
+
+def llm_from_args(a, **kw) -> LLM:
+    """The model the command line asked for, paced to stay under the per-minute limit."""
+    rpm = a.rpm if a.rpm is not None else (10 if a.provider == "gemini" else 0)
+    return default_llm(a.provider, a.model, min_interval=60 / rpm if rpm else 0, **kw)

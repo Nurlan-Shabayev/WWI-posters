@@ -14,7 +14,7 @@ import re
 
 from posters import config
 from posters.io import append_jsonl, read_jsonl, write_jsonl
-from posters.llm import LLM, add_provider_args, default_llm
+from posters.llm import LLM, add_provider_args, llm_from_args
 from posters.schema import Answer
 from posters.search import Index, load_index
 
@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--embeddings", action="store_true")
     add_provider_args(p)
     a = p.parse_args(argv)
-    index, llm = load_index(a.embeddings), default_llm(a.provider, a.model)
+    index, llm = load_index(a.embeddings), llm_from_args(a)
     if a.examples:
         rows = [ask(q, index, llm) for q in EXAMPLES]
         write_jsonl(config.QA_FILE, rows)
