@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1] / "web"
-SPACE = os.environ.get("HF_SPACE", "NurlanShabayev/wwi-posters-ai")
+SPACE = os.environ.get("HF_SPACE", "NurlanShabayev/WWI-posters")
 
 
 def files_to_upload() -> list[str]:
