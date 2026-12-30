@@ -23,7 +23,7 @@ EXAMPLES = [
     "What did posters tell people to do with food?",
     "How are Germans shown on these posters?",
     "Which posters ask people to buy bonds, and what do they promise in return?",
-    "What do French posters ask for, compared with American ones?",
+    "What did posters ask children and young people to do?",
 ]
 
 SYSTEM = (
@@ -45,6 +45,13 @@ def context(index: Index, ids: list[str]) -> str:
     return "\n\n".join(blocks)
 
 
+def split_citations(text: str) -> str:
+    """'[a, b; c]' -> '[a] [b] [c]', so every source is its own link."""
+    return re.sub(
+        r"\[(\w+(?:\s*[,;]\s*\w+)+)\]", lambda m: " ".join(f"[{x}]" for x in re.split(r"\s*[,;]\s*", m.group(1))), text
+    )
+
+
 def ask(question: str, index: Index, llm: LLM, k: int = 8) -> dict:
     hits = index.search(question, k)
     shown = [h.id for h in hits]
@@ -59,9 +66,10 @@ def ask(question: str, index: Index, llm: LLM, k: int = 8) -> dict:
     prompt = f"Posters:\n\n{context(index, shown)}\n\nQuestion: {question}"
     out = llm.json(prompt, Answer, system=SYSTEM, step="ask", ref=question[:60])
 
-    cited = set(out.cited_ids) | set(re.findall(r"\[(\w+)\]", out.answer))
+    answer = split_citations(out.answer)
+    cited = set(out.cited_ids) | set(re.findall(r"\[(\w+)\]", answer))
     dropped = sorted(c for c in cited if c not in shown)
-    text = out.answer
+    text = answer
     for d in dropped:
         text = text.replace(f"[{d}]", "")
     text = re.sub(r"\s{2,}", " ", text)

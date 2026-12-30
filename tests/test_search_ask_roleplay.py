@@ -65,3 +65,7 @@ def test_site_data(downloaded, fake_llm):
     assert out == {"posters": 4, "roleplays": 1, "qa": 0}
     posters = json.loads((config.WEB_DATA_DIR / "posters.json").read_text())
     assert posters[0]["year"] == 1917 and posters[0]["image"].startswith("https://tile.loc.gov")
+
+
+def test_grouped_citations_are_split():
+    assert ask.split_citations("Women [111, 222; 333] and men [444].") == "Women [111] [222] [333] and men [444]."
