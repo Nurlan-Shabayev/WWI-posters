@@ -94,3 +94,32 @@ def test_retries_then_gives_up(root):
         pass
     else:
         raise AssertionError("should raise")
+
+
+def test_403_stops_at_once(root):
+    from conftest import FakeResponse
+
+    class Refusing:
+        calls = 0
+
+        def get(self, url, timeout=None, headers=None):
+            Refusing.calls += 1
+            return FakeResponse(status=403, ctype="text/html")
+
+    waited = []
+    try:
+        loc.fetch_metadata("https://x/?q", session=Refusing(), sleep=waited.append)
+    except loc.Blocked as err:
+        assert "GitHub" in str(err)
+    else:
+        raise AssertionError("should raise")
+    assert Refusing.calls == 1 and waited == []
+
+
+def test_records_from_saved_json(root, tmp_path):
+    from conftest import POSTERS, loc_result
+
+    page = tmp_path / "page1.json"
+    page.write_text(json.dumps({"results": [loc_result(p) for p in POSTERS]}))
+    records = loc.records_from_json([str(page)])
+    assert [r["id"] for r in records] == [p[0] for p in POSTERS]
