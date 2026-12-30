@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from posters import config  # noqa: E402
-from posters.extract import load_records  # noqa: E402
+from posters.extract import load_records, models_used  # noqa: E402
 from posters.io import read_jsonl  # noqa: E402
 
 LANGUAGES = {
@@ -262,7 +262,7 @@ def usage_summary() -> dict:
         if ext
         else None,
         "extract_seconds_per_poster": round(sum(r["seconds"] for r in ext) / len(ext), 1) if ext else None,
-        "models": sorted({r["model"] for r in real}),
+        "models": models_used(),
     }
 
 

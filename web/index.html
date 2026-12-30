@@ -200,7 +200,7 @@ function open(id) {
 
 function citeLinks(text) {
   text = text.replace(/\[(\w+(?:\s*[,;]\s*\w+)+)\]/g, (m, ids) => ids.split(/\s*[,;]\s*/).map((x) => `[${x}]`).join(" "));
-  return esc(text).replace(/\[(\w+)\]/g, (m, id) => byId[id] ? `<span class="cite" data-id="${id}">[${byId[id].year || "?"}: ${esc((byId[id].title || "").slice(0, 28))}]</span>` : "");
+  return esc(text).replace(/\[(\w+)\]/g, (m, id) => byId[id] ? `<span class="cite" data-id="${id}">[${byId[id].year ? byId[id].year + ": " : ""}${esc((byId[id].title || "").slice(0, 32))}]</span>` : "");
 }
 
 async function main() {

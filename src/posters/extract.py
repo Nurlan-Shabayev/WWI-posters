@@ -78,7 +78,7 @@ def run(llm: LLM | None = None, limit: int | None = None, ids: list[str] | None 
     for i, m in enumerate(todo, 1):
         row = {"id": m["id"], "model": llm.model}
         try:
-            row["record"] = extract_one(llm, m["id"]).model_dump(mode="json")
+            row["record"] = clean_record(extract_one(llm, m["id"]).model_dump(mode="json"))
         except QuotaExhausted as err:
             print(f"stopped after {i - 1} posters: {err}")
             return {"done": len(done) + i - 1 - failed, "failed": failed, "stopped": str(err)}
@@ -91,9 +91,25 @@ def run(llm: LLM | None = None, limit: int | None = None, ids: list[str] | None 
     return {"done": len(done) + len(todo) - failed, "failed": failed}
 
 
+YEARS = range(1890, 1931)
+
+
+def clean_record(rec: dict) -> dict:
+    """Fix answers the schema allows but that cannot be right, like '8' for 'the 8th war loan'."""
+    rec = dict(rec)
+    if rec.get("year") is not None and rec["year"] not in YEARS:
+        rec["year"], rec["year_evidence"] = None, "unknown"
+    return rec
+
+
 def load_records() -> dict[str, dict]:
-    """id -> extracted record, successful rows only."""
-    return {r["id"]: r["record"] for r in read_jsonl(config.EXTRACTED_FILE) if r.get("record")}
+    """id -> extracted record, successful rows only, cleaned."""
+    return {r["id"]: clean_record(r["record"]) for r in read_jsonl(config.EXTRACTED_FILE) if r.get("record")}
+
+
+def models_used() -> list[str]:
+    """The models that made the saved records (not every model ever tried)."""
+    return sorted({r.get("model", "?") for r in read_jsonl(config.EXTRACTED_FILE) if r.get("record")})
 
 
 def main(argv: list[str] | None = None) -> None:

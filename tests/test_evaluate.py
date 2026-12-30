@@ -50,3 +50,9 @@ def test_end_to_end_report_with_baseline_and_hand_check(downloaded, fake_llm):
     assert (config.FIGURE_DIR / "eval.png").exists()
     assert "Free baseline" in (config.REPORT_DIR / "eval.md").read_text()
     assert json.loads((config.REPORT_DIR / "eval.json").read_text())["usage"]["calls"] == 4
+
+
+def test_impossible_years_are_dropped():
+    rec = extract.clean_record({"year": 8, "year_evidence": "inferred", "title": "8. Kriegsanleihe"})
+    assert rec["year"] is None and rec["year_evidence"] == "unknown"
+    assert extract.clean_record({"year": 1917, "year_evidence": "printed"})["year"] == 1917

@@ -4,15 +4,15 @@ Posters read: 199. Labels come from the Library of Congress catalogue, so a fiel
 
 | Field | Gemini | Posters scored |
 |---|---|---|
-| Year, exact | 64% | 55 |
-| Year, within 1 | 82% | 55 |
-| Year found at all | 28% | 199 |
+| Year, exact | 76% | 46 |
+| Year, within 1 | 98% | 46 |
+| Year found at all | 23% | 199 |
 | Language | 98% | 111 |
 | Country | 86% | 180 |
 | Artist | 47% | 78 |
 | Kind of poster | 88% | 85 |
 
-Model calls: 217 (0 answered from the cache). Tokens: 308,476 in, 134,260 out.
+Model calls: 303 (10 answered from the cache). Tokens: 348,048 in, 142,090 out.
 Reading one poster takes about 2,040 tokens and 22.5 s.
 
 Kind of poster, catalogue (rows) vs Gemini (columns):

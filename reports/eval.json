@@ -2,15 +2,15 @@
   "n_posters": 199,
   "gemini": {
     "year_exact": {
-      "accuracy": 0.6363636363636364,
-      "n": 55
+      "accuracy": 0.7608695652173914,
+      "n": 46
     },
     "year_within_1": {
-      "accuracy": 0.8181818181818182,
-      "n": 55
+      "accuracy": 0.9782608695652174,
+      "n": 46
     },
     "year_given": {
-      "accuracy": 0.27638190954773867,
+      "accuracy": 0.23115577889447236,
       "n": 199
     },
     "language": {
@@ -31,17 +31,15 @@
     }
   },
   "usage": {
-    "calls": 217,
-    "cached_calls": 0,
-    "tokens_in": 308476,
-    "tokens_out": 134260,
+    "calls": 303,
+    "cached_calls": 10,
+    "tokens_in": 348048,
+    "tokens_out": 142090,
     "usd": 0.0,
     "extract_tokens_per_poster": 2040,
     "extract_seconds_per_poster": 22.5,
     "models": [
-      "gemini-3.5-flash",
-      "gemini-3.5-flash-lite",
-      "qwen3-vl:4b"
+      "gemini-3.5-flash-lite"
     ]
   },
   "hand_check": null,
