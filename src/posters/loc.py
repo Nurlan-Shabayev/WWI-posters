@@ -24,7 +24,7 @@ from PIL import Image
 from posters import config
 from posters.io import read_jsonl, write_jsonl
 
-USER_AGENT = "wwi-posters-ai (https://github.com/Nurlan-Shabayev/wwi-posters-ai)"
+USER_AGENT = "wwi-posters-ai (https://github.com/Nurlan-Shabayev/WWI-posters)"
 SEARCH_PAUSE = 3.5  # seconds between search pages, under 20 a minute
 IMAGE_PAUSE = 0.5  # seconds between images, under 150 a minute
 

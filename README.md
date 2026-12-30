@@ -1,10 +1,10 @@
-# WWI posters, read by AI
+# WWI posters
 
-[![CI](https://github.com/Nurlan-Shabayev/wwi-posters-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Nurlan-Shabayev/wwi-posters-ai/actions/workflows/ci.yml)
+[![CI](https://github.com/Nurlan-Shabayev/WWI-posters/actions/workflows/ci.yml/badge.svg)](https://github.com/Nurlan-Shabayev/WWI-posters/actions/workflows/ci.yml)
 
 A pipeline that turns World War I posters from the Library of Congress into data you can search and ask questions about. Gemini reads each poster image and returns checked, structured fields: transcription, English translation, what the poster asks people to do, year, country, artist and more. The results are scored against the Library's own catalogue. On top of that sit a search, questions answered with sources, and conversations between two AI characters from the time, checked by a third agent for claims that are not on the poster.
 
-Try it: [live demo on Hugging Face](https://huggingface.co/spaces/NurlanShabayev/wwi-posters-ai).
+Try it: [live demo on Hugging Face](https://huggingface.co/spaces/NurlanShabayev/WWI-posters).
 
 <!-- RESULTS: filled in from reports/eval.md and reports/roleplay.md after the first full run -->
 
