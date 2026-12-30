@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import time
 from collections.abc import Callable
 from typing import TypeVar
@@ -29,10 +30,15 @@ class LLMError(RuntimeError):
     pass
 
 
+class QuotaExhausted(LLMError):
+    """The daily free-tier limit is used up. Retrying today does not help."""
+
+
 class LLM:
     """Base class: caching, retries and logging. Subclasses implement `_call`."""
 
     model = "base"
+    image_side = 1600  # longest side of images sent to the model
 
     def __init__(self, cache: bool = True, min_interval: float = 0.0, sleep: Callable[[float], None] = time.sleep):
         self.cache = cache
@@ -163,7 +169,19 @@ class GeminiLLM(LLM):
         if schema:
             cfg.response_mime_type = "application/json"
             cfg.response_schema = schema
-        r = self.client.models.generate_content(model=self.model, contents=contents, config=cfg)
+        from google.genai import errors
+
+        try:
+            r = self.client.models.generate_content(model=self.model, contents=contents, config=cfg)
+        except errors.ClientError as err:
+            if getattr(err, "code", None) == 429 and "perday" in str(err).lower().replace(" ", ""):
+                wait = re.search(r"retry in ([\dhms.]+)", str(err))
+                raise QuotaExhausted(
+                    f"Daily request limit for {self.model} is used up"
+                    + (f", it resets in about {wait.group(1).split('.')[0]}s" if wait else "")
+                    + ". Run the same command again then, or use another model with --model."
+                ) from None
+            raise
         if not r.text:
             raise LLMError(f"empty answer (finish reason: {r.candidates[0].finish_reason if r.candidates else '?'})")
         u = r.usage_metadata
@@ -177,6 +195,73 @@ class GeminiLLM(LLM):
         from google.genai import errors
 
         return isinstance(err, errors.APIError) and getattr(err, "code", None) in RETRY_CODES
+
+
+def inline_refs(schema: dict) -> dict:
+    """Pydantic puts enums and nested models in $defs. Inline them, which local grammars handle better."""
+    defs = schema.get("$defs", {})
+
+    def walk(node):
+        if isinstance(node, dict):
+            if "$ref" in node:
+                return walk(defs[node["$ref"].split("/")[-1]])
+            return {k: walk(v) for k, v in node.items() if k != "$defs"}
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        return node
+
+    return walk(schema)
+
+
+class OllamaLLM(LLM):
+    """A local model through Ollama. Free and without limits, slower and weaker than Gemini."""
+
+    image_side = 1024  # smaller images keep a 4 GB GPU from running out of memory
+
+    def __init__(self, model: str = config.OLLAMA_MODEL, host: str = config.OLLAMA_HOST, session=None, **kw):
+        super().__init__(**kw)
+        import requests
+
+        self.model, self.host = model, host.rstrip("/")
+        self.session = session or requests.Session()
+
+    def _call(self, prompt, image, schema, system):
+        import base64
+
+        msg = {"role": "user", "content": prompt}
+        body = {
+            "model": self.model,
+            "stream": False,
+            "options": {"temperature": 0.2 if schema else 0.8, "num_ctx": 8192},
+        }
+        if schema:
+            fmt = inline_refs(schema.model_json_schema())
+            body["format"] = fmt
+            # Ollama's docs suggest repeating the schema in the prompt
+            msg["content"] = f"{prompt}\n\nAnswer with JSON that matches this schema:\n{json.dumps(fmt)}"
+        if image:
+            msg["images"] = [base64.b64encode(image).decode()]
+        body["messages"] = ([{"role": "system", "content": system}] if system else []) + [msg]
+        if self.model.startswith(("qwen3", "qwen3.5", "deepseek")):
+            body["think"] = False  # these think before answering by default, which is slow and not needed here
+        try:
+            r = self.session.post(f"{self.host}/api/chat", json=body, timeout=900)
+        except Exception as err:  # noqa: BLE001
+            if "Connection" in type(err).__name__:
+                raise LLMError(f"Ollama is not running at {self.host}. Start the Ollama app, then try again.") from None
+            raise
+        if r.status_code == 404:
+            raise LLMError(f"Ollama does not have {self.model}. Run: ollama pull {self.model}")
+        if r.status_code >= 400:
+            raise LLMError(f"Ollama answered {r.status_code}: {r.text[:300]}")
+        d = r.json()
+        text = (d.get("message") or {}).get("content", "")
+        if not text:
+            raise LLMError("empty answer from Ollama")
+        return text, {"in": d.get("prompt_eval_count", 0), "out": d.get("eval_count", 0)}
+
+    def _retryable(self, err):
+        return "Timeout" in type(err).__name__
 
 
 class FakeLLM(LLM):
@@ -197,5 +282,21 @@ class FakeLLM(LLM):
         return text, {"in": len(prompt) // 4, "out": len(text) // 4}
 
 
-def default_llm(**kw) -> LLM:
-    return GeminiLLM(**kw)
+def default_llm(provider: str | None = None, model: str | None = None, **kw) -> LLM:
+    provider = (provider or config.PROVIDER).lower()
+    if provider == "ollama":
+        return OllamaLLM(model=model or config.OLLAMA_MODEL, **kw)
+    if provider == "gemini":
+        return GeminiLLM(model=model or config.MODEL, **kw)
+    raise LLMError(f"unknown provider {provider!r}, use gemini or ollama")
+
+
+def add_provider_args(p) -> None:
+    """--provider and --model for every command that calls a model."""
+    p.add_argument(
+        "--provider",
+        default=config.PROVIDER,
+        choices=["gemini", "ollama"],
+        help="gemini (API key, daily limits on the free tier) or ollama (local, free)",
+    )
+    p.add_argument("--model", default=None, help=f"default {config.MODEL} for gemini, {config.OLLAMA_MODEL} for ollama")

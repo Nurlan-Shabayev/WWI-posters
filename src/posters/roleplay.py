@@ -21,7 +21,7 @@ import random
 
 from posters import config
 from posters.extract import load_records
-from posters.llm import LLM, default_llm
+from posters.llm import LLM, add_provider_args, default_llm
 from posters.schema import FactCheck, Persona, Personas
 
 RULES = (
@@ -146,10 +146,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--first", help='describe the first person, e.g. "a German soldier"')
     p.add_argument("--second", help='describe the second person, e.g. "a Belgian citizen"')
     p.add_argument("--turns", type=int, default=6)
-    p.add_argument("--model", default=config.MODEL)
+    add_provider_args(p)
     a = p.parse_args(argv)
     recs = load_records()
-    llm = default_llm(model=a.model)
+    llm = default_llm(a.provider, a.model)
     if a.sample:
         ids = sorted(recs)
         random.Random(config.RANDOM_STATE).shuffle(ids)

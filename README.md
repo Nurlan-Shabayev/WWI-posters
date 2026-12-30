@@ -42,6 +42,8 @@ flowchart LR
 | Answers can cite sources that do not exist | Only retrieved posters can be cited, others are removed and counted |
 | Role-play characters invent facts | A separate checker agent marks each claim against the printed text |
 | Keys leak into notebooks | Keys only from environment variables, `.env` ignored by git |
+| Free API tiers have daily limits | Same pipeline on a local model through Ollama, switched with `--provider` |
+| A daily limit is not a passing error | Daily-quota answers stop the run at once and say when it resets, no wasted retries |
 
 ## Quick start
 
@@ -64,6 +66,19 @@ cd web && python -m http.server 8000            # http://127.0.0.1:8000
 
 If loc.gov answers 403 to scripts from your network (it can, while your browser still works), run the download on GitHub instead: **Actions > Download posters > Run workflow**. When it finishes, download `posters-data` from the run page and unzip it into `data/raw/`. Then continue from `posters.extract`.
 
+### Run it locally, free and without limits
+
+The free Gemini tier allows only a small number of requests a day per model. Every step that calls a model also runs on a local vision model through [Ollama](https://ollama.com), with no key and no limits. `qwen3-vl:4b` (3.3 GB) and `gemma3:4b` both fit a 4 GB GPU. It is slower and less accurate than Gemini, and the evaluation shows by how much.
+
+```bash
+ollama pull qwen3-vl:4b
+python -m posters.extract --provider ollama --limit 200
+python -m posters.ask --examples --provider ollama
+python -m posters.roleplay --sample 10 --provider ollama
+```
+
+Or set `LLM_PROVIDER=ollama` once. Answers are cached per model, so you can run both providers and compare them.
+
 One conversation on a poster you pick, with your own characters:
 
 ```bash
@@ -81,7 +96,7 @@ src/posters/
   config.py      paths and settings, all from one root folder
   loc.py         loc.gov API client: paging, rate limits, image download
   schema.py      what the model must return (pydantic)
-  llm.py         Gemini wrapper: JSON mode, retries, disk cache, usage log, fake for tests
+  llm.py         Gemini and Ollama: JSON mode, retries, disk cache, usage log, fake for tests
   extract.py     read every poster, resumable
   evaluate.py    score against the catalogue, hand check, cost summary
   baseline.py    Tesseract + zero-shot baseline

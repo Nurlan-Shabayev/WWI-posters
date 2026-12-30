@@ -12,8 +12,15 @@ LOC_SEARCH_URL = os.environ.get(
     "https://www.loc.gov/collections/world-war-i-posters/",
 )
 
+# "gemini" (API, needs GEMINI_API_KEY) or "ollama" (local, free, no limits)
+PROVIDER = os.environ.get("LLM_PROVIDER", "gemini")
+
 # Gemini model names change often. See https://ai.google.dev/gemini-api/docs/models
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+
+# Local models through Ollama (https://ollama.com). qwen3-vl:4b and gemma3:4b fit a 4 GB GPU.
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3-vl:4b")
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
 # USD per million tokens, only used for the cost report. Fill in from the pricing page.

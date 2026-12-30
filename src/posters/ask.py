@@ -14,7 +14,7 @@ import re
 
 from posters import config
 from posters.io import append_jsonl, read_jsonl, write_jsonl
-from posters.llm import LLM, default_llm
+from posters.llm import LLM, add_provider_args, default_llm
 from posters.schema import Answer
 from posters.search import Index, load_index
 
@@ -81,9 +81,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("question", nargs="?")
     p.add_argument("--examples", action="store_true", help="answer the demo questions and save them")
     p.add_argument("--embeddings", action="store_true")
-    p.add_argument("--model", default=config.MODEL)
+    add_provider_args(p)
     a = p.parse_args(argv)
-    index, llm = load_index(a.embeddings), default_llm(model=a.model)
+    index, llm = load_index(a.embeddings), default_llm(a.provider, a.model)
     if a.examples:
         rows = [ask(q, index, llm) for q in EXAMPLES]
         write_jsonl(config.QA_FILE, rows)

@@ -123,3 +123,14 @@ def test_records_from_saved_json(root, tmp_path):
     page.write_text(json.dumps({"results": [loc_result(p) for p in POSTERS]}))
     records = loc.records_from_json([str(page)])
     assert [r["id"] for r in records] == [p[0] for p in POSTERS]
+
+
+def test_daily_quota_stops_the_run(downloaded):
+    from posters.llm import QuotaExhausted
+
+    def quota(prompt, schema, image):
+        raise QuotaExhausted("Daily request limit is used up")
+
+    out = extract.run(FakeLLM(quota))
+    assert out["done"] == 0 and out["failed"] == 0 and "Daily" in out["stopped"]
+    assert read_jsonl(config.EXTRACTED_FILE) == []  # nothing saved as a failure

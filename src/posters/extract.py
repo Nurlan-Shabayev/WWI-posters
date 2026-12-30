@@ -17,7 +17,7 @@ from PIL import Image
 
 from posters import config
 from posters.io import append_jsonl, read_jsonl, write_jsonl
-from posters.llm import LLM, LLMError, default_llm
+from posters.llm import LLM, LLMError, QuotaExhausted, add_provider_args, default_llm
 from posters.schema import POSTER_TYPE_HELP, PosterRecord
 
 SYSTEM = (
@@ -51,7 +51,7 @@ def image_bytes(path, max_side: int = 1600) -> bytes:
 
 
 def extract_one(llm: LLM, poster_id: str) -> PosterRecord:
-    data = image_bytes(config.IMAGE_DIR / f"{poster_id}.jpg")
+    data = image_bytes(config.IMAGE_DIR / f"{poster_id}.jpg", llm.image_side)
     return llm.json(prompt(), PosterRecord, image=data, system=SYSTEM, step="extract", ref=poster_id)
 
 
@@ -79,6 +79,9 @@ def run(llm: LLM | None = None, limit: int | None = None, ids: list[str] | None 
         row = {"id": m["id"], "model": llm.model}
         try:
             row["record"] = extract_one(llm, m["id"]).model_dump(mode="json")
+        except QuotaExhausted as err:
+            print(f"stopped after {i - 1} posters: {err}")
+            return {"done": len(done) + i - 1 - failed, "failed": failed, "stopped": str(err)}
         except (LLMError, OSError, ValueError) as err:
             row["error"] = str(err)[:500]
             failed += 1
@@ -97,12 +100,16 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--id", action="append", dest="ids", help="only this poster id (repeatable)")
-    p.add_argument("--model", default=config.MODEL)
-    p.add_argument("--rpm", type=float, default=10, help="max requests per minute (free tier limits)")
+    add_provider_args(p)
+    p.add_argument(
+        "--rpm", type=float, default=None, help="max requests per minute (default 10 for gemini, no limit locally)"
+    )
     a = p.parse_args(argv)
-    llm = default_llm(model=a.model, min_interval=60 / a.rpm if a.rpm else 0)
+    rpm = a.rpm if a.rpm is not None else (10 if a.provider == "gemini" else 0)
+    llm = default_llm(a.provider, a.model, min_interval=60 / rpm if rpm else 0)
     out = run(llm, a.limit, a.ids)
-    print(f"done: {out['done']} posters read, {out['failed']} failed (run again to retry them)")
+    if "stopped" not in out:
+        print(f"done: {out['done']} posters read, {out['failed']} failed (run again to retry them)")
 
 
 if __name__ == "__main__":
