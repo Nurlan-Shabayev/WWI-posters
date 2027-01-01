@@ -6,6 +6,10 @@ A pipeline that turns World War I posters from the Library of Congress into data
 
 Try it: [live demo on Hugging Face](https://huggingface.co/spaces/NurlanShabayev/WWI-posters).
 
+![Demo: poster grid](docs/app.png)
+
+![Demo: one poster with a conversation](docs/poster.png)
+
 ## Results
 
 200 posters, read with `gemini-3.5-flash-lite` on the free tier. 199 were read, and one was blocked by Gemini's recitation filter. The fields are scored against the Library of Congress catalogue, and only where the catalogue has a clear value.
@@ -50,7 +54,7 @@ flowchart LR
 
 1. **Download.** `posters.loc` pages through the loc.gov JSON API (no key needed), keeps the catalogue fields and saves the largest JPEG of each poster. It stays under the Library's limits (20 searches and 150 images a minute) and waits when it gets a 429.
 2. **Read.** `posters.extract` sends each image to Gemini with a fixed schema (`posters.schema.PosterRecord`). The SDK forces JSON output, pydantic checks it, and a broken answer gets one repair attempt. Every call is cached on disk by a hash of the model, prompt and image, so a rerun costs nothing. Every call is logged with its tokens and time. Failed posters are saved with their error and retried next run.
-3. **Evaluate.** `posters.evaluate` compares the extracted year, language, country, artist and kind of poster with what librarians catalogued, independently of the model. Subject headings like "Liberty loans" or "Recruiting & enlistment" give the kind of poster. A random sample of 30 is checked by hand for transcription and translation, which have no catalogue label. `posters.baseline` runs the same scoring on free tools (Tesseract OCR, a year regex, BART zero-shot) to show what the vision model adds.
+3. **Evaluate.** `posters.evaluate` compares the extracted year, language, country, artist and kind of poster with what librarians catalogued, independently of the model. Subject headings like "Liberty loans" or "Recruiting & enlistment" give the kind of poster. Transcription and translation have no catalogue label, so `--make-hand-check` picks 30 random posters to check by hand. `posters.baseline` runs the same scoring on free tools (Tesseract OCR, a year regex, BART zero-shot) to show what the vision model adds.
 4. **Search and ask.** `posters.search` is BM25 over the translations, summaries and topics, with optional sentence embeddings. `posters.ask` answers a question from the top posters only and removes any citation of a poster it was not shown.
 5. **Role-play.** `posters.roleplay` creates two people of the time, for example someone the poster speaks to and someone with a different view, or characters you describe ("a German soldier", "a Belgian citizen"). They take turns, each as a separate call that sees only the poster, their own character and the conversation. A checker agent then lists every factual claim about the poster and marks it supported, not on the poster, or contradicting it.
 6. **Demo.** `posters.site` writes small JSON files for `web/index.html`, a static page with search, filters, the answers and the conversations. Images load straight from the Library of Congress. GitHub Actions deploys `web/` to the Hugging Face Space.
@@ -93,7 +97,7 @@ If loc.gov answers 403 to scripts from your network (it can, while your browser 
 
 ### Run it locally, free and without limits
 
-The free Gemini tier allows only a small number of requests a day per model. Every step that calls a model also runs on a local vision model through [Ollama](https://ollama.com), with no key and no limits. `qwen3-vl:4b` (3.3 GB) and `gemma3:4b` both fit a 4 GB GPU. It is slower and less accurate than Gemini, and the evaluation shows by how much.
+The free Gemini tier allows only a small number of requests a day per model. Every step that calls a model also runs on a local vision model through [Ollama](https://ollama.com), with no key and no limits. `qwen3-vl:4b` (3.3 GB) and `gemma3:4b` both fit a 4 GB GPU. It is much slower on a small GPU and usually less accurate than Gemini. Running `posters.evaluate` on its results shows by how much.
 
 ```bash
 ollama pull qwen3-vl:4b
@@ -136,7 +140,7 @@ tests/           unit tests and an end-to-end run with fakes
 
 ## Data
 
-Posters from the Library of Congress [World War I Posters](https://www.loc.gov/pictures/collection/wwipos/) collection, about 1,900 posters from 1914 to 1920, most of them American, French and British. The Library lists no known restrictions on publication for the collection. Images are not stored in this repo: `posters.loc` downloads them, and the demo shows them from loc.gov.
+Posters from the Library of Congress [World War I Posters](https://www.loc.gov/pictures/collection/wwipos/) collection, 1,867 posters from 1914 to 1920, from the United States, Canada and Europe. The Library lists no known restrictions on publication for the collection. Images are not stored in this repo: `posters.loc` downloads them, and the demo shows them from loc.gov.
 
 ## Limitations
 
