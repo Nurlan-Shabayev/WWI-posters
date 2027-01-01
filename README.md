@@ -1,6 +1,11 @@
 # WWI posters
 
-[![CI](https://github.com/Nurlan-Shabayev/WWI-posters/actions/workflows/ci.yml/badge.svg)](https://github.com/Nurlan-Shabayev/WWI-posters/actions/workflows/ci.yml)
+[![CI](https://github.com/Nurlan-Shabayev/WWI-posters/actions/workflows/ci.yml/badge.svg)](https://github.com/Nurlan-Shabayev/WWI-posters/actions/workflows/ci.yml)[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Gemini](https://img.shields.io/badge/Gemini-API-8E75B2?logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Ollama](https://img.shields.io/badge/Ollama-local-000000?logo=ollama&logoColor=white)](https://ollama.com/)
+[![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+[![Demo](https://img.shields.io/badge/demo-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/spaces/NurlanShabayev/WWI-posters)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A pipeline that turns World War I posters from the Library of Congress into data you can search and ask questions about. Gemini reads each poster image and returns checked, structured fields: transcription, English translation, what the poster asks people to do, year, country, artist and more. The results are scored against the Library's own catalogue. On top of that sit a search, questions answered with sources, and conversations between two AI characters from the time, checked by a third agent for claims that are not on the poster.
 
