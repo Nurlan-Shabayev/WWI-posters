@@ -8,7 +8,10 @@ Try it: [live demo on Hugging Face](https://huggingface.co/spaces/NurlanShabayev
 
 ![Demo: poster grid](docs/app.png)
 
-![Demo: one poster with a conversation](docs/poster.png)
+<p align="center">
+  <img src="docs/poster.png" width="58%" alt="One poster with its fields and translation">
+  <img src="docs/conversation.png" width="38%" alt="A conversation about the poster between two people of the time">
+</p>
 
 ## Results
 
