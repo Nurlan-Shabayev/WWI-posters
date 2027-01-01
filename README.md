@@ -6,7 +6,32 @@ A pipeline that turns World War I posters from the Library of Congress into data
 
 Try it: [live demo on Hugging Face](https://huggingface.co/spaces/NurlanShabayev/WWI-posters).
 
-<!-- RESULTS: filled in from reports/eval.md and reports/roleplay.md after the first full run -->
+## Results
+
+200 posters, read with `gemini-3.5-flash-lite` on the free tier. 199 were read, and one was blocked by Gemini's recitation filter. The fields are scored against the Library of Congress catalogue, and only where the catalogue has a clear value.
+
+| Field | Agreement with the catalogue | Posters scored |
+|---|---|---|
+| Language | 98% | 111 |
+| Kind of poster | 88% | 85 |
+| Country | 86% | 180 |
+| Year, within one year | 98% | 46 |
+| Year, exact | 76% | 46 |
+| Artist | 47% | 78 |
+
+- **Language and country** are close to the catalogue. The sample includes Canadian, French and Austrian posters, in English, French and German.
+- **Year** is only filled in when it is printed on the poster or clearly implied, which is the case for 23% of them. Where it is given, it is within a year of the catalogue 98% of the time. A one-year gap is often the difference between a campaign year and a printing date.
+- **Kind of poster** looks strong, but 67 of the 85 scored posters are recruitment posters, and those are almost always right. The small groups are weak: war work posters come out as food conservation (4 of 6), and relief posters as public notices (3 of 4).
+- **Artist** is only filled in when a signature is visible. The catalogue often names artists whose signature is tiny, cut off or missing, so 47% is partly a limit of the photos.
+- Reading one poster takes about 2,000 tokens. All 200, the questions and the conversations fit in one day of the free tier (500 requests).
+
+**Conversations.** 10 role-plays of 6 turns each. The checker found 28 factual claims about the posters and flagged 1 as not on the poster. Opinions and feelings are not counted, since the characters are meant to disagree.
+
+**Questions.** All five example answers cite only posters the model was shown, and none had a made-up citation to remove. One earlier question compared French and American posters. The model answered that its posters did not include American ones, which was true for this sample, instead of making a comparison up.
+
+Full numbers: [`reports/eval.md`](reports/eval.md), [`reports/roleplay.md`](reports/roleplay.md).
+
+![Evaluation](reports/figures/eval.png)
 
 ## How it works
 
@@ -115,7 +140,10 @@ Posters from the Library of Congress [World War I Posters](https://www.loc.gov/p
 
 ## Limitations
 
-- Most posters are in English, so translation is tested on a smaller French, German and Italian part.
+- The 200 posters are the first 200 in the Library's search order, not a random sample, so recruitment posters are over-represented. `--limit 0` downloads all 1,867.
+- Translation quality has no catalogue label. The hand check (`python -m posters.evaluate --make-hand-check`) covers it, but it has not been filled in yet.
+- One poster was blocked by Gemini's recitation filter, which stops answers that repeat text found word for word elsewhere.
+- Most posters are in English, so translation is tested on a smaller French and German part.
 - The catalogue is a good but imperfect label set: a year can be the printing date rather than the campaign year, and subject headings do not always match one kind of poster. Fields are only scored where the catalogue has a clear value.
 - The role-play is a way to explore a poster, not a historical source. The checker catches claims about the poster itself, not wrong claims about history in general.
 - Results depend on the Gemini model version, which changes over time. The usage log records which model made each answer.
